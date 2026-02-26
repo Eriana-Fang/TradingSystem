@@ -98,3 +98,55 @@ class Transaction(db.Model):
             'total_amount': float(self.total_amount),
             'timestamp': self.timestamp.isoformat()
         }
+# 在现有模型基础上新增 Order 模型
+
+class Order(db.Model):
+    """订单表 - 支持条件单"""
+    __tablename__ = 'orders'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    stock_id = db.Column(db.Integer, db.ForeignKey('stocks.id'), nullable=False)
+    
+    # 订单类型：MARKET(市价), LIMIT(限价), STOP(止损)
+    order_type = db.Column(db.Enum('MARKET', 'LIMIT', 'STOP'), nullable=False)
+    side = db.Column(db.Enum('BUY', 'SELL'), nullable=False)  # 买卖方向
+    
+    quantity = db.Column(db.Integer, nullable=False)
+    
+    # 价格设置
+    limit_price = db.Column(db.Numeric(10, 2))      # 限价单价格
+    stop_price = db.Column(db.Numeric(10, 2))       # 止损触发价格
+    
+    # 订单状态
+    status = db.Column(db.Enum('PENDING', 'FILLED', 'CANCELLED', 'FAILED', 'EXPIRED'), 
+                      default='PENDING')
+    
+    # 执行信息
+    executed_price = db.Column(db.Numeric(10, 2))
+    executed_at = db.Column(db.DateTime)
+    reason = db.Column(db.String(255))  # 失败原因
+    
+    # 有效期
+    created_at = db.Column(db.DateTime, default=db.func.now())
+    expires_at = db.Column(db.DateTime)  # 过期时间
+    
+    # 关联
+    user = db.relationship('User', backref='orders')
+    stock = db.relationship('Stock')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'order_type': self.order_type,
+            'side': self.side,
+            'stock': self.stock.to_dict() if self.stock else None,
+            'quantity': self.quantity,
+            'limit_price': float(self.limit_price) if self.limit_price else None,
+            'stop_price': float(self.stop_price) if self.stop_price else None,
+            'status': self.status,
+            'executed_price': float(self.executed_price) if self.executed_price else None,
+            'executed_at': self.executed_at.isoformat() if self.executed_at else None,
+            'created_at': self.created_at.isoformat(),
+            'reason': self.reason
+        }

@@ -37,7 +37,13 @@ const routes = [
     name: 'History',
     component: () => import('../views/History.vue'),
     meta: { requiresAuth: true }
-  }
+  },
+  {
+  path: '/realtime',
+  name: 'Realtime',
+  component: () => import('../views/RealtimeMarket.vue'),
+  meta: { requiresAuth: true }
+}
 ]
 
 const router = createRouter({

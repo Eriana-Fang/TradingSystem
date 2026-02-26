@@ -10,7 +10,51 @@ export const useTradingStore = defineStore('trading', () => {
   const portfolio = ref(null)
   const transactions = ref([])
   const loading = ref(false)
-  
+  const orders = ref([])
+const pendingOrders = ref([])
+
+const fetchOrders = async (status = 'all') => {
+  try {
+    const response = await axios.get(`${API_URL}/orders?status=${status}`)
+    orders.value = response.data.orders
+    return response.data
+  } catch (error) {
+    ElMessage.error('获取订单列表失败')
+  }
+}
+
+const fetchPendingOrders = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/orders/pending`)
+    pendingOrders.value = response.data
+    return response.data
+  } catch (error) {
+    console.error('获取待执行订单失败')
+  }
+}
+
+const createOrder = async (orderData) => {
+  try {
+    const response = await axios.post(`${API_URL}/orders`, orderData)
+    ElMessage.success(response.data.message)
+    await fetchPendingOrders()
+    return response.data
+  } catch (error) {
+    ElMessage.error(error.response?.data?.error || '下单失败')
+    throw error
+  }
+}
+
+const cancelOrder = async (orderId) => {
+  try {
+    await axios.delete(`${API_URL}/orders/${orderId}`)
+    ElMessage.success('订单已撤销')
+    await fetchPendingOrders()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.error || '撤销失败')
+  }
+}
+
   const fetchStocks = async () => {
     try {
       const response = await axios.get(`${API_URL}/stocks`)
@@ -77,6 +121,12 @@ export const useTradingStore = defineStore('trading', () => {
     fetchPortfolio,
     fetchTransactions,
     buyStock,
-    sellStock
-  }
+    sellStock,
+    orders,
+    pendingOrders,
+    fetchOrders,
+    fetchPendingOrders,
+    createOrder,
+    cancelOrder
+    }
 })

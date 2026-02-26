@@ -2,10 +2,12 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_jwt_extended import JWTManager
 from flask_cors import CORS
+from flask_socketio import SocketIO
 from .config import Config
 
 jwt = JWTManager()
 db = SQLAlchemy()
+socketio = SocketIO(cors_allowed_origins="*", async_mode='eventlet')
 
 def create_app():
     app = Flask(__name__)
@@ -23,19 +25,29 @@ def create_app():
     # 初始化扩展
     db.init_app(app)
     jwt.init_app(app)
+    socketio.init_app(app)
     
     # 注册蓝图
     from .routes import api
     app.register_blueprint(api, url_prefix='/api')
     
+    # WebSocket 事件
+    from . import socket_events
+    
     with app.app_context():
         db.create_all()
-        # 初始化股票数据（如果没有）
+        # 初始化股票数据
         from .models import Stock
         if not Stock.query.first():
             init_stocks()
+        
+        # 启动价格引擎
+        from .price_service import price_engine
+        price_engine.start()
     
     return app
+
+# 原有 init_stocks 函数保持不变...
 
 def init_stocks():
     from .models import Stock, db
